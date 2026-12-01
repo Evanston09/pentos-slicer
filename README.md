@@ -1,241 +1,123 @@
 # Pentos Slicer
 
-Pentos Slicer is an experimental browser-based toolpath pipeline for the Pentos
-five-axis FFF printer: an XYZ toolhead with an A/B rotating bed. It uses
-[Viser](https://viser.studio/) for the interactive 3D UI and PrusaSlicer as the
-planar toolpath engine.
+Pentos Slicer runs in your browser and generates G-code for Pentos, a five-axis
+Ender 3 V2 retrofit with a tilting, rotating bed. Slice a model into sections
+that print at different angles, or use guide surfaces to print curved layers.
+You can try both workflows without connecting a printer.
 
-The application currently supports two workflows:
+[Quickstart](#quickstart) · [Use your own model](#use-your-own-model) · [Build the printer](#build-the-printer)
 
-- **Multiplanar** divides a model with editable planes, flattens and slices each
-  chunk, then merges the results with Pentos A/B transition moves.
-- **Nonplanar** uses editable guide surfaces to deform a tetrahedralized model,
-  slices the flattened mesh, and inverse-maps the G-code into continuous XYZAB
-  motion with extrusion and pivot compensation.
+## Quickstart
 
-> [!WARNING]
-> This is research software. Generated G-code is machine-specific and the
-> pipeline does not yet perform complete collision, reachability, or local layer
-> thickness validation. Inspect previews and G-code before using real hardware.
-
-## Requirements
-
-- Python 3.13 or newer
-- [`uv`](https://docs.astral.sh/uv/)
-- `prusa-slicer` on `PATH` for slicing (not needed to inspect the UI or load a
-  saved project)
-
-Install the locked Python environment:
+Install **Python 3.13+** and [uv](https://docs.astral.sh/uv/), then run these
+commands in a terminal.
 
 ```bash
+git clone https://github.com/Evanston09/pentos-slicer.git
+cd pentos-slicer
 uv sync --locked
-```
-
-## Run
-
-Start the Viser server:
-
-```bash
 uv run python main.py
 ```
 
-Open the URL printed in the terminal, normally `http://localhost:8080`. Viser
-may choose the next available port if 8080 is already occupied.
+Open the address printed in the terminal, usually <http://localhost:8080>.
+To generate G-code, install PrusaSlicer and make sure `prusa-slicer` is on your
+PATH. You can still open and edit projects without PrusaSlicer.
 
-For development, restart the server whenever a Python file changes:
+1. Click **Upload Model/Scene** and open [the elbow sample](samples/support_tube_90deg_edge.pentos)
+   from the `samples/` folder. It already has a cutting plane at the bend. If
+   the model is out of frame, scroll down in the 3D view to zoom out.
+2. Click **Slice**. The preview shows both sections and a graph of how the bed
+   moves. Turn on **Simulation** and drag the slider to step through the print.
+3. Click **Download G-code** to save the result. Use **Back to Setup** to make changes.
 
-```bash
-./dev/reload.sh
-```
+![Pentos setup with the elbow sample, an angled cutting plane, and the Slice button](docs/images/pentos-slicer-setup.jpg)
 
-The Docker image includes Python, the locked dependencies, and PrusaSlicer:
+*The cutting plane divides the elbow into two sections.*
+
+![Pentos preview with two colored toolpaths, the bed angle graph, and the Download G-code button](docs/images/pentos-slicer-preview.jpg)
+
+*The bed angle changes when printing moves to the second section. The screenshot shows extrusion paths with **Travel** turned off.*
+
+## Use your own model
+
+Upload an STL, 3MF, OBJ, or PLY file. Use the **Model** panel to position it on
+the bed, then choose a slicing mode.
+
+- **Multiplanar** prints each section with the bed held at a fixed angle. Use
+  **Add Plane** or **Auto Planes** to split the model. **Show Overhangs**
+  highlights areas the current setup leaves unsupported.
+- **Nonplanar** uses two or more guide surfaces to shape curved layers. Start
+  with the [curved-top sample](samples/flat_base_curved_top.pentos).
+
+Use **Filament** to choose PLA or PETG and set temperatures. Use **Print
+Settings** to set layer heights, perimeters, and infill. To make a conventional
+flat print with supports, choose **Multiplanar**, remove any cutting planes, and
+enable **Generate Supports**. **Export Scene** saves your setup and print
+settings as a reusable `.pentos` project. Download your project and G-code before
+closing the browser tab to keep them.
+
+## Build the printer
+
+The Pentos retrofit adds a **90 × 90 mm heated bed** to an **Ender 3 V2**. The
+bed tilts on the **A axis** and rotates on the **B axis**.
+
+- Find the four printable parts, CAD files, and magnet installation instructions
+  in the hardware repository. [Hardware guide](https://github.com/Evanston09/pentos/tree/main/hardware) · [Full STEP assembly](https://github.com/Evanston09/pentos/blob/main/hardware/Pentos.step)
+- Check the parts and quantities in the [bill of materials (CSV)](https://github.com/Evanston09/pentos/blob/main/hardware/bom.csv).
+- Follow the [illustrated assembly manual (PDF)](https://github.com/Evanston09/pentos/blob/main/hardware/pentos-assembly-manual.pdf).
+- Use the [prototype Klipper configuration](https://github.com/Evanston09/pentos/blob/main/klipper_configs/printer.cfg)
+  as a starting point for your build.
+
+### Configure your machine
+
+In the slicer's **Machine** panel, use **Export Machine Config** to get a JSON
+profile you can edit. Set the build volume, bed center, rotation pivot, and
+rotary motion settings for your hardware, then use **Import Machine Config**.
+The bed center and pivot use machine coordinates. The slicer remembers the
+active profile in your browser.
+
+> [!WARNING]
+> Pentos is research software. Confirm the profile matches your printer and
+> review the G-code for collisions, unreachable moves, and uneven layer thickness
+> before printing. Simulation shows the motion of the ideal printer model.
+
+## Run with Docker
+
+The Docker image includes Python, the project dependencies, and PrusaSlicer.
+Run these commands from the slicer checkout and open <http://localhost:8080>.
 
 ```bash
 docker build -t pentos-slicer .
 docker run --rm -p 8080:8080 pentos-slicer
 ```
 
-Two slices may run concurrently by default. Set `MAX_CONCURRENT_SLICES` to a
-positive integer to change that server-wide limit. Uploads are limited to 50 MB
-by default; set `MAX_UPLOAD_SIZE_MB` to a positive integer to change the limit.
+## Technical notes
 
-## Workflow
+<details>
+<summary>Slicing, profiles, and development</summary>
 
-1. Upload a mesh (`.stl`, `.3mf`, `.obj`, or `.ply`) or a saved `.pentos`
-   project. New mesh uploads are normalized to millimeters, centered on the
-   local build plate, and placed at Z=0.
-2. Adjust X/Y placement and Z rotation. **Show Overhangs** highlights geometry
-   that the current multiplanar decomposition leaves unsupported.
-3. Choose a slicing mode:
-   - In **Multiplanar**, add planes manually or use **Auto Planes**. Edit a plane
-     with its viewport gizmo, numeric controls, or **Snap to Face**.
-   - In **Nonplanar**, add at least two guide surfaces. Position, orient, and
-     bend them with the guide controls; **Visualize Scalar Field** previews the
-     solved field on the model boundary.
-4. Optionally use **Export Scene** to save the model, placement, mode, planes,
-   guides, and debug setting as a `.pentos` project.
-5. Choose filament and print settings, then click **Slice**. The UI reports deformation, PrusaSlicer, merge, and mapping
-   progress before opening the preview.
-6. Inspect extrusion and travel paths, the estimated print time, and the A/B
-   motion graph when rotary commands are present. Use **Download G-code** to
-   save the result.
+- **Multiplanar** slices each section separately in PrusaSlicer. Pentos applies
+  the machine offsets and inserts a 15 mm relative Z lift before rotary
+  transitions. **Debug Mode** generates a short program for checking those
+  transitions.
+- **Nonplanar** requires a closed mesh that can be tetrahedralized. Place guides
+  in order from bottom to top, with overlapping footprints and clearance
+  between adjacent surfaces. **Visualize Scalar Field** previews the field on
+  the model. The first two layers stay flat and the next four blend into the
+  curved toolpath. The guide-fit error in the G-code is measured in flattened
+  millimeters. [Nonplanar design notes](docs/nonplanar-slicing-concept.md)
+- [pentos_config.ini](pentos_config.ini) provides the baseline PrusaSlicer
+  settings. Each slice applies the current UI settings to a temporary copy.
+  The machine JSON profile configures coordinates and motion limits.
+- Each browser connection gets a temporary workspace that is removed after
+  disconnect and any active slice. `MAX_CONCURRENT_SLICES` defaults to 2 and
+  `MAX_UPLOAD_SIZE_MB` defaults to 50. Both accept positive integers.
+- Use `./dev/reload.sh` to restart the server when Python files change. Run
+  `uv run ruff format --check .`, `uv run ruff check .`, and `uv run pytest`
+  before submitting code changes.
 
-Example meshes and projects for both workflows live in `samples/`.
-
-## Slicing Modes
-
-### Multiplanar
-
-Planes are applied in order. The base piece keeps the flat bed pose; each piece
-above a cut is oriented from its plane normal, shifted onto PrusaSlicer's local
-build plate, and sliced separately. Pentos then removes the temporary centering
-offset, applies the configured machine offset, and inserts a 15 mm relative Z
-lift before each A/B transition.
-
-**Debug Mode** emits a shortened transition-check program instead of the full
-merged print, allowing the inter-chunk poses to be inspected on the machine.
-
-### Nonplanar
-
-Guide surfaces constrain a volumetric scalar field. Pentos tetrahedralizes and
-flattens the model, runs a normal planar slice, subdivides the resulting moves,
-then inverse-maps them through the deformation. The mapper compensates XYZ for
-the bed pivot, adjusts extrusion and feed rate, and smooths A/B orientation
-within the configured normal-error limit.
-
-Pose selection holds the previous B angle whenever the layer normal can be
-matched within that error limit, including near-flat layers. When B must change,
-it chooses the nearest permitted angle and compensates XYZ for the resulting pose.
-
-The field solver blends local curved-guide normals near each tetrahedron. Guide
-list order defines increasing layer values; adjacent intervals use the mean
-normal separation of the surfaces, weighted by model volume, rather than the
-distance between guide origins. Adjacent guide footprints must overlap at sampled
-model locations; enlarge the patches or refine the input mesh if they do not.
-Detected touching, crossing, or reversed ordering at those samples stops the solve.
-These samples do not establish that guides are disjoint everywhere.
-
-A horizontal first guide that coincides with and covers the model's entire flat
-bottom holds that bottom exactly planar during deformation, preserving the full
-first-layer footprint.
-
-Generated G-code includes a comment reporting RMS and maximum guide fit error in
-**flattened millimeters**, measured at guide/volume-edge intersections. It measures
-how closely the solved field follows
-the guide constraints, not physical layer thickness or error everywhere on a guide.
-A coarse tetrahedral mesh can miss curvature; inspect the field and consider a
-finer input mesh or simpler guides when errors are large.
-
-The first two layers remain planar and the mapping blends in over the following
-four layers. This workflow requires a closed, tetrahedralizable mesh and at
-least two guide surfaces.
-
-## Filament and Slicing Settings
-
-The **Filament** panel offers PLA and PETG starting presets with editable nozzle
-and bed temperatures, including first-layer temperatures. Cooling, extrusion
-multiplier, and maximum volumetric flow use preset values.
-PLA preserves the existing defaults. PETG uses the Generic PETG values from
-PrusaSlicer's Creality profile (including its inherited cooling settings); adjust
-these starting values for your filament and machine. **Reset to Filament Preset**
-restores the selected material's values.
-
-**Print Settings** controls layer height, first-layer height, perimeter count,
-infill percentage, and **Generate Supports**. Supports are available in Multiplanar
-mode; remove all cutting planes for a conventional supported print with Pentos's
-machine-coordinate translation. The baseline 0.4 mm nozzle supports heights from 0.06 to 0.32 mm.
-At 100% infill, Pentos uses rectilinear instead of the baseline grid pattern.
-Speeds retain their baseline values. **Reset Print Settings** restores print
-defaults without changing the filament selection.
-
-The material, four temperatures, and print settings are remembered in
-browser storage and included in exported `.pentos` projects. Material-specific
-constants are applied during slicing; fixed settings remain in `pentos_config.ini`.
-Loading a project restores its values. Settings edits require slicing
-again to update the preview. Controls are disabled while slicing.
-
-Each slice writes its own effective INI in the client's temporary session
-workspace. The repository's `pentos_config.ini` remains the baseline. Pentos
-preserves its firmware macros, relative extrusion, and chunk-specific overrides.
-The temporary INI is cleaned up with the session; browser storage and project
-files retain the settings. Arbitrary PrusaSlicer profile import is not supported.
-
-## Machine Configuration
-
-The **Machine** panel imports, exports, resets, and displays versioned JSON
-profiles. The active profile is stored in browser local storage and restored for
-future sessions. The default exported profile is equivalent to:
-
-```json
-{
-  "format": "pentos-machine",
-  "version": 1,
-  "name": "Default Pentos",
-  "build_volume_mm": [90.0, 90.0, 90.0],
-  "machine_plate_center_mm": [113.0, 52.0, 0.0],
-  "rotation_center_machine_mm": [112.0, 51.0, 2.0],
-  "a_max_velocity_deg_s": 10.0,
-  "a_max_acceleration_deg_s2": 50.0,
-  "b_max_velocity_deg_s": 20.0,
-  "b_max_acceleration_deg_s2": 100.0,
-  "max_normal_error_degrees": 2.0,
-  "b_degrees_min": -180.0,
-  "b_degrees_max": 180.0
-}
-```
-
-`build_volume_mm` defines the slicer-local volume. The plate and rotation-center
-fields use real machine coordinates; Pentos derives the local plate center,
-machine offset, and local A/B pivot from them. PrusaSlicer settings remain in
-`pentos_config.ini`.
-
-The preview printer uses the ideal joint origins and axes in
-`assets/Pentos_URDF/urdf/Pentos_URDF.urdf`. Its bed and displayed toolpath follow
-that URDF directly. Fixed `nozzle_tip` and `plate_center` reference links define
-preview alignment. At zero XYZ, the nozzle is centered on the plate; XYZ joint
-origins and limits encode this reference position. Machine profiles do not
-reshape or recalibrate the CAD model.
-`rotation_center_machine_mm` remains the real-machine calibration used for
-slicing and interpreting generated G-code. Consequently, simulation illustrates
-the ideal mechanism rather than verifying real-machine pivot compensation.
-
-## Project Layout
-
-- `main.py` creates the Viser server and one isolated application session per
-  connected client.
-- `models/` contains application state, machine profiles, planes, guides, and
-  preview data.
-- `controllers/` coordinates setup, nonplanar deformation, slicing, preview,
-  downloads, and navigation.
-- `views/` owns Viser controls and scene rendering.
-- `services/` contains model/project I/O, automatic plane selection, planar and
-  nonplanar slicing, volumetric deformation, and G-code preview parsing.
-- `gcode_tools/` contains reusable G-code parsing and transformation utilities.
-- `machine.py` defines the tested A/B rotation matrix.
-- `pentos_config.ini` is the PrusaSlicer profile used by the pipeline.
-- `samples/` contains example meshes and `.pentos` projects.
-- `docs/` contains design notes, and `reference/` contains ignored local
-  research and firmware checkouts.
-
-Each browser connection gets a temporary workspace under the operating system's
-temporary directory (normally `/tmp/pentos-slicer/`). Uploads, intermediate
-meshes, and generated G-code are removed after that client disconnects, once any
-active slice completes. Download projects or G-code through the UI if you want
-to keep them.
-
-## Development Checks
-
-```bash
-uv run ruff format --check .
-uv run ruff check .
-uv run pytest
-uv run python -m compileall .
-```
-
-Use `uv run ruff format .` to format changes. For visible or machine-facing
-work, also run the app, load representative projects from `samples/`, exercise
-both slicing modes where relevant, and inspect the downloaded G-code.
+</details>
 
 ## License
 
-Pentos is licensed under the [GNU General Public License v3.0](LICENSE).
+Pentos Slicer is licensed under the [GNU General Public License v3.0](LICENSE).
