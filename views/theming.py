@@ -98,7 +98,8 @@ def add_build_plate_scene(
             ],
         ),
         colors=PENTOS_ORANGE,
-        line_width=2.0,
+        thickness=2.0,
+        thickness_units="screen",
     )
 
     corners = np.array(
@@ -129,5 +130,6 @@ def add_build_plate_scene(
             [[corners[start], corners[end]] for start, end in edge_indices]
         ),
         colors=BUILD_VOLUME_COLOR,
-        line_width=1.5,
+        thickness=1.5,
+        thickness_units="screen",
     )

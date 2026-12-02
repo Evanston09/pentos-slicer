@@ -112,9 +112,9 @@ class PreviewView:
         def _(_) -> None:
             width = controls.line_width.value
             if self.travel_handle is not None:
-                self.travel_handle.line_width = max(1.0, width * 0.5)
+                self.travel_handle.thickness = max(1.0, width * 0.5)
             if self.extrusion_handle is not None:
-                self.extrusion_handle.line_width = width
+                self.extrusion_handle.thickness = width
 
         @controls.simulation.on_update
         def _(_) -> None:
@@ -161,14 +161,16 @@ class PreviewView:
             "/preview/toolpath/travel",
             points=empty_points,
             colors=empty_colors,
-            line_width=max(1.0, line_width * 0.5),
+            thickness=max(1.0, line_width * 0.5),
+            thickness_units="screen",
             visible=travel_visible,
         )
         self.extrusion_handle = self.client.scene.add_line_segments(
             "/preview/toolpath/extrusion",
             points=empty_points,
             colors=empty_colors,
-            line_width=line_width,
+            thickness=line_width,
+            thickness_units="screen",
         )
 
         for handle, kinds in (
