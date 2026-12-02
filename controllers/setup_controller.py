@@ -58,6 +58,8 @@ class SetupViewPort(NonplanarViewPort, Protocol):
 
     def set_slice_enabled(self, enabled: bool) -> None: ...
 
+    def show_preview_progress(self) -> None: ...
+
     def set_slicing_mode(self, mode: str) -> None: ...
 
     def show_mesh(
@@ -425,9 +427,15 @@ class SetupController:
                                 config_path=config_path,
                                 progress=self.view.set_slice_progress,
                             )
-                    self.view.set_slice_progress(1.0, "Opening preview...")
                 finally:
                     self.slicing_slots.release()
+
+                self.state.gcode_path = output_path
+                try:
+                    self.view.show_preview_progress()
+                    self.show_preview()
+                except Exception as exc:
+                    self.view.set_status(f"Failed to generate preview: {exc}")
         except Exception as exc:
             self.view.set_status(f"Failed to slice: {exc}")
             print(f"Failed to slice: {exc}")
@@ -436,9 +444,6 @@ class SetupController:
             self.is_slicing = False
             self.view.set_slice_enabled(True)
             self.view.set_slice_progress(None)
-
-        self.state.gcode_path = output_path
-        self.show_preview()
 
     def _load_scene_state(self, loaded_state: AppState) -> None:
         self.state.slicing_settings = loaded_state.slicing_settings

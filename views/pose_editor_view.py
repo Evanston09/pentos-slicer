@@ -195,6 +195,11 @@ class PoseEditorView:
             self._remove_item(item_id)
         self.clear_selection()
 
+    def detach_gui(self) -> None:
+        self.panel = None
+        self.gui.clear()
+        self.gui_container = None
+
     def remove(self, item_id: int) -> None:
         was_selected = self.selected_id == item_id
         self._remove_item(item_id)

@@ -359,9 +359,9 @@ class SetupView:
         self.client.scene.remove_click_callback(self._handle_scene_click)
         self.armed_snap_target = None
         self.plane_editor.clear()
-        self.plane_editor.pose_editor.gui_container = None
+        self.plane_editor.pose_editor.detach_gui()
         self.guide_surface_editor.clear()
-        self.guide_surface_editor.pose_editor.gui_container = None
+        self.guide_surface_editor.pose_editor.detach_gui()
         self.clear_model_scene()
 
         for handle in (
@@ -382,14 +382,17 @@ class SetupView:
         self.controls = None
 
     def set_status(self, message: str) -> None:
-        self._mounted().status.value = message
+        if self.controls is not None:
+            self.controls.status.value = message
 
     def set_slice_progress(
         self,
         progress: float | None,
         message: str | None = None,
     ) -> None:
-        controls = self._mounted()
+        controls = self.controls
+        if controls is None:
+            return
         if progress is None:
             controls.slice_progress.visible = False
             controls.slice_progress.value = 0.0
@@ -400,13 +403,18 @@ class SetupView:
         if message is not None:
             controls.status.value = message
 
+    def show_preview_progress(self) -> None:
+        self.set_slice_progress(1.0, "Generating preview…")
+        self.client.flush()
+
     def show_machine_config(self, config: MachineConfig) -> None:
         self._mounted().machine_name.value = config.name
         add_build_plate_scene(self.client, config)
 
     def set_slice_enabled(self, enabled: bool) -> None:
-        self._mounted().slice_button.disabled = not enabled
-        self.slicing_settings_view.set_enabled(enabled)
+        if self.controls is not None:
+            self.controls.slice_button.disabled = not enabled
+            self.slicing_settings_view.set_enabled(enabled)
 
     def update_slicing_settings(self, settings: SlicingSettings) -> None:
         self.slicing_settings_view.update(settings)

@@ -1,3 +1,5 @@
+import pytest
+
 from controllers.preview_controller import PreviewController
 from models import AppState
 
@@ -26,13 +28,14 @@ class FakePreviewView:
         self.machine_config = machine_config
 
 
-def test_missing_gcode_sets_status() -> None:
+def test_missing_gcode_fails_preview_preparation() -> None:
     view = FakePreviewView()
     controller = PreviewController(AppState(), view, lambda: None)
 
-    controller.load_preview()
+    with pytest.raises(ValueError, match="No G-code generated"):
+        controller.prepare_preview()
 
-    assert view.statuses[-1] == "No G-code generated"
+    assert view.preview is None
 
 
 def test_load_preview_reads_and_parses_gcode(tmp_path) -> None:
@@ -48,7 +51,7 @@ def test_load_preview_reads_and_parses_gcode(tmp_path) -> None:
         lambda: None,
     )
 
-    controller.load_preview()
+    controller.mount(*controller.prepare_preview())
 
     assert view.machine_config is controller.state.machine_config
     assert view.preview is not None
@@ -96,7 +99,7 @@ def test_preview_keeps_fit_diagnostics_out_of_status(tmp_path) -> None:
     view = FakePreviewView()
     controller = PreviewController(AppState(gcode_path=path), view, lambda: None)
 
-    controller.load_preview()
+    controller.mount(*controller.prepare_preview())
 
     assert all("Guide fit error" not in status for status in view.statuses)
     assert view.preview is not None

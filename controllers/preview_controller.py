@@ -35,26 +35,22 @@ class PreviewController:
         self.view = view
         self._show_setup = show_setup
 
-    def mount(self) -> None:
+    def mount(self, preview: GcodePreview, estimate: str | None, status: str) -> None:
         self.view.mount(self.state.gcode_path)
-        self.load_preview()
+        self.view.show_preview(preview, self.state.machine_config)
+        if estimate is not None:
+            self.view.set_estimated_time(estimate)
+        self.view.set_status(status)
 
     def unmount(self) -> None:
         self.view.unmount()
 
-    def load_preview(self) -> None:
+    def prepare_preview(self) -> tuple[GcodePreview, str | None, str]:
         if self.state.gcode_path is None:
-            self.view.set_status("No G-code generated")
-            return
+            raise ValueError("No G-code generated")
 
-        try:
-            text = self.state.gcode_path.read_text()
-            preview = parse_gcode_preview(text, self.state.machine_config)
-        except Exception as exc:
-            self.view.set_status(f"Failed to preview G-code: {exc}")
-            return
-
-        self.view.show_preview(preview, self.state.machine_config)
+        text = self.state.gcode_path.read_text()
+        preview = parse_gcode_preview(text, self.state.machine_config)
         visible_steps = [
             step
             for step in preview.simulation_steps
@@ -65,13 +61,17 @@ class PreviewController:
             {step.part_index for step in visible_steps if step.part_index is not None}
         )
         estimate = parse_estimated_print_time(text)
-        if estimate is not None:
-            self.view.set_estimated_time(format_print_time(estimate))
-        self.view.set_status(
+        status = (
             f"Preview: {part_count} parts, "
             f"{counts['extrusion']} extrusion, "
             f"{counts['travel']} travel, "
             f"{counts['setup']} setup"
+        )
+
+        return (
+            preview,
+            format_print_time(estimate) if estimate is not None else None,
+            status,
         )
 
     def load_printer_model(self) -> PrinterModel:

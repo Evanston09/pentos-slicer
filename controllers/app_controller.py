@@ -1,5 +1,5 @@
 from threading import BoundedSemaphore
-from typing import Any, Protocol
+from typing import Any
 
 from controllers.preview_controller import PreviewController
 from controllers.setup_controller import SetupController
@@ -13,12 +13,6 @@ from views import PreviewView, SetupView
 MACHINE_CONFIG_STORAGE_KEY = "pentos-machine-config"
 
 
-class SceneController(Protocol):
-    def mount(self) -> None: ...
-
-    def unmount(self) -> None: ...
-
-
 class AppController:
     def __init__(
         self,
@@ -28,6 +22,7 @@ class AppController:
         machine_config: MachineConfig,
         slicing_settings: SlicingSettings,
     ) -> None:
+        self.client = client
         self.state = AppState(
             slicing_settings=slicing_settings,
             machine_config=machine_config,
@@ -62,7 +57,7 @@ class AppController:
         )
         self.setup_view.bind_controller(self.setup_controller)
         self.preview_view.bind_controller(self.preview_controller)
-        self.active_controller: SceneController | None = None
+        self.active_controller: SetupController | PreviewController | None = None
         self.closed = False
 
     def show_setup(self) -> None:
@@ -83,11 +78,25 @@ class AppController:
         if self.active_controller is self.preview_controller:
             return
 
-        if self.active_controller is not None:
-            self.active_controller.unmount()
+        prepared = self.preview_controller.prepare_preview()
+        if self.closed:
+            return
 
-        self.preview_controller.mount()
-        self.active_controller = self.preview_controller
+        # Batching UI Operations
+        with self.client.atomic():
+            try:
+                self.preview_controller.mount(*prepared)
+            except Exception:
+                self.preview_controller.unmount()
+                raise
+
+            if self.closed:
+                self.preview_controller.unmount()
+                return
+
+            if self.active_controller is not None:
+                self.active_controller.unmount()
+            self.active_controller = self.preview_controller
 
     def close(self) -> None:
         self.closed = True

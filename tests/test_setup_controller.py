@@ -52,6 +52,9 @@ class FakeSetupView:
         if message is not None:
             self.statuses.append(message)
 
+    def show_preview_progress(self) -> None:
+        self.statuses.append("Generating preview…")
+
     def show_machine_config(self, config) -> None:
         self.machine_config = config
 
@@ -475,7 +478,7 @@ def test_slice_dispatches_normal_and_debug_modes() -> None:
     assert navigations == ["preview", "preview"]
     assert state.gcode_path == Path("output/model_debug.gcode")
     assert view.slice_progress[-1] == (None, None)
-    assert (1.0, "Opening preview...") in view.slice_progress
+    assert "Generating preview…" in view.statuses
     assert (
         slicer.config_path == controller.workspace.path / "temp" / "slicing_config.ini"
     )
@@ -662,3 +665,21 @@ def test_failed_alignment_preserves_guide_and_reports_reason(monkeypatch) -> Non
     assert guide.as_dict() == before
     assert "alignment failed" in view.statuses[-1]
     assert "full 4x4 guide fit" in view.statuses[-1]
+
+
+def test_preview_failure_clears_progress_and_reenables_slice() -> None:
+    state = AppState(current_model=(trimesh.creation.box(), "model"))
+    controller, view, _, _ = make_controller(state)
+
+    def fail_preview() -> None:
+        assert view.statuses[-1] == "Generating preview…"
+        assert view.slice_enabled[-1] is False
+        raise ValueError("bad toolpath")
+
+    controller.show_preview = fail_preview
+    controller.slice_model()
+
+    assert view.statuses[-1] == "Failed to generate preview: bad toolpath"
+    assert view.slice_progress[-1] == (None, None)
+    assert view.slice_enabled[-1] is True
+    assert not controller.is_slicing

@@ -1,4 +1,6 @@
+from contextlib import nullcontext
 from threading import BoundedSemaphore
+from types import SimpleNamespace
 
 from controllers.app_controller import AppController
 from models import DEFAULT_MACHINE_CONFIG, SlicingSettings
@@ -9,6 +11,9 @@ class FakeController:
     def __init__(self, events: list[str], name: str) -> None:
         self.events = events
         self.name = name
+
+    def prepare_preview(self) -> tuple:
+        return ()
 
     def mount(self) -> None:
         self.events.append(f"mount {self.name}")
@@ -22,6 +27,7 @@ def test_navigation_mounts_each_screen_once_and_unmounts_previous() -> None:
     app = AppController.__new__(AppController)
     app.setup_controller = FakeController(events, "setup")
     app.preview_controller = FakeController(events, "preview")
+    app.client = SimpleNamespace(atomic=nullcontext)
     app.active_controller = None
     app.closed = False
 
@@ -32,8 +38,8 @@ def test_navigation_mounts_each_screen_once_and_unmounts_previous() -> None:
 
     assert events == [
         "mount setup",
-        "unmount setup",
         "mount preview",
+        "unmount setup",
     ]
 
 
@@ -56,6 +62,7 @@ def test_closed_app_does_not_mount_another_screen() -> None:
     app = AppController.__new__(AppController)
     app.setup_controller = FakeController(events, "setup")
     app.preview_controller = FakeController(events, "preview")
+    app.client = SimpleNamespace(atomic=nullcontext)
     app.active_controller = None
     app.closed = False
 
