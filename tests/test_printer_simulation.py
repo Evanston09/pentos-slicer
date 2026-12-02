@@ -32,7 +32,13 @@ def test_plate_and_print_follow_ideal_urdf(monkeypatch, config) -> None:
     configurations = []
 
     def make_urdf(client, model, **kwargs):
-        assert len(model.scene.geometry) == 6
+        materials = {material.name: material for material in model.robot.materials}
+        for link in model.robot.links:
+            for visual in link.visuals:
+                assert model.scene.graph.transforms.parents[visual.name] == link.name
+                color = materials[visual.material.name].color.rgba
+                mesh = model.scene.geometry[visual.name]
+                assert np.all(mesh.visual.face_colors == (color * 255).astype(np.uint8))
         # Exercise mapping by name rather than relying on URDF joint ordering.
         names = ("b_joint", "x_joint", "a_joint", "z_joint", "y_joint")
 

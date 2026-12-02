@@ -4,6 +4,13 @@
      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
 <robot
   name="Pentos_URDF">
+  <material name="charcoal"><color rgba="0.18823529 0.18823529 0.20392157 1" /></material>
+  <material name="silver"><color rgba="0.67843137 0.69803922 0.71764706 1" /></material>
+  <material name="blue"><color rgba="0.09019608 0.33333333 0.70980392 1" /></material>
+  <material name="orange"><color rgba="0.92549020 0.50196078 0.10588235 1" /></material>
+  <material name="gold"><color rgba="0.91372549 0.72156863 0.24705882 1" /></material>
+  <material name="display"><color rgba="0.31764706 0.27058824 0.77647059 1" /></material>
+
   <link
     name="base_link">
     <inertial>
@@ -20,19 +27,26 @@
         iyz="-2.82240215479356E-05"
         izz="0.00604692557808226" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="base_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/base_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/base_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="0.592156862745098 0.666666666666667 0.682352941176471 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="base_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/base_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
+    </visual>
+    <visual name="base_link_display">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/base_link_display.ply" />
+      </geometry>
+      <material name="display" />
     </visual>
     <collision>
       <origin
@@ -60,19 +74,26 @@
         iyz="3.14534468938882E-06"
         izz="0.000669245237672264" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="z_gantry_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/z_gantry_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/z_gantry_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="0.894117647058823 0.894117647058823 0.894117647058823 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="z_gantry_link_extruder_arm">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/z_gantry_link_extruder_arm.ply" />
+      </geometry>
+      <material name="charcoal" />
+    </visual>
+    <visual name="z_gantry_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/z_gantry_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
     </visual>
     <collision>
       <origin
@@ -118,19 +139,26 @@
         iyz="-1.70366003419421E-07"
         izz="1.09148359562712E-05" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="x_carriage_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/x_carriage_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/x_carriage_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="0.592156862745098 0.666666666666667 0.682352941176471 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="x_carriage_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/x_carriage_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
+    </visual>
+    <visual name="x_carriage_link_gold">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/x_carriage_link_gold.ply" />
+      </geometry>
+      <material name="gold" />
     </visual>
     <collision>
       <origin
@@ -176,19 +204,33 @@
         iyz="-1.44773659958852E-07"
         izz="0.000762920035050571" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="y_carriage_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/ y_carriage_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/y_carriage_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="1 1 1 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="y_carriage_link_hall_sensor">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/y_carriage_link_hall_sensor.ply" />
+      </geometry>
+      <material name="charcoal" />
+    </visual>
+    <visual name="y_carriage_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/y_carriage_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
+    </visual>
+    <visual name="y_carriage_link_blue">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/y_carriage_link_blue.ply" />
+      </geometry>
+      <material name="blue" />
     </visual>
     <collision>
       <origin
@@ -234,19 +276,33 @@
         iyz="-2.27233939707298E-05"
         izz="0.00043088676764841" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="a_tilt_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/a_tilt_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/a_tilt_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="0.776470588235294 0.756862745098039 0.737254901960784 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="a_tilt_link_hall_sensor">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/a_tilt_link_hall_sensor.ply" />
+      </geometry>
+      <material name="charcoal" />
+    </visual>
+    <visual name="a_tilt_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/a_tilt_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
+    </visual>
+    <visual name="a_tilt_link_orange">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/a_tilt_link_orange.ply" />
+      </geometry>
+      <material name="orange" />
     </visual>
     <collision>
       <origin
@@ -292,19 +348,33 @@
         iyz="2.69967481022584E-09"
         izz="5.32759530566525E-05" />
     </inertial>
-    <visual>
-      <origin
-        xyz="0 0 0"
-        rpy="0 0 0" />
+    <visual name="b_rotary_link_charcoal">
+      <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh
-          filename="package://Pentos_URDF/meshes/b_rotary_link.STL" />
+        <mesh filename="package://Pentos_URDF/meshes/visual/b_rotary_link_charcoal.ply" />
       </geometry>
-      <material
-        name="">
-        <color
-          rgba="0.498039215686275 0.498039215686275 0.498039215686275 1" />
-      </material>
+      <material name="charcoal" />
+    </visual>
+    <visual name="b_rotary_link_silver">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/b_rotary_link_silver.ply" />
+      </geometry>
+      <material name="silver" />
+    </visual>
+    <visual name="b_rotary_link_orange">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/b_rotary_link_orange.ply" />
+      </geometry>
+      <material name="orange" />
+    </visual>
+    <visual name="b_rotary_link_gold">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://Pentos_URDF/meshes/visual/b_rotary_link_gold.ply" />
+      </geometry>
+      <material name="gold" />
     </visual>
     <collision>
       <origin
