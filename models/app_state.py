@@ -21,3 +21,7 @@ class AppState:
     slicing_mode: str = "multiplanar"
     gcode_path: Path | None = None
     debug_mode: bool = False
+
+    @property
+    def supports_available(self) -> bool:
+        return self.slicing_mode == "multiplanar" and not self.plane_snapshots

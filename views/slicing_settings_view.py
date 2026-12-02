@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import viser
 
-from models import PrintSettings, SlicingSettings
+from models import AppState, PrintSettings, SlicingSettings
 from models.slicing_settings import filament_preset
 
 
@@ -11,9 +11,11 @@ class SlicingSettingsView:
     def __init__(
         self,
         client: viser.ClientHandle,
-        settings: SlicingSettings,
+        state: AppState,
         on_change: Callable[[SlicingSettings], None],
     ) -> None:
+        self.state = state
+        settings = state.slicing_settings
         self.settings = settings
         self.on_change = on_change
         self.inputs = {}
@@ -141,8 +143,7 @@ class SlicingSettingsView:
                     self.inputs["print", "support_material"] = supports
                     self._bind_input(supports, "print", "support_material", bool)
                     client.gui.add_markdown(
-                        "Supports use Multiplanar mode. For a flat supported print, "
-                        "remove all cutting planes."
+                        "Supports are available in Multiplanar mode with no cutting planes."
                     )
                     button = client.gui.add_button("Reset Print Settings")
                     button.on_click(
@@ -168,6 +169,9 @@ class SlicingSettingsView:
         def _(_) -> None:
             if self.syncing or not self.enabled:
                 return
+            if name == "support_material" and not self.state.supports_available:
+                self.update(self.settings)
+                return
             current = getattr(self.settings, group)
             value = value_type(handle.value)
             try:
@@ -182,14 +186,24 @@ class SlicingSettingsView:
             self.settings = settings
             self.material.value = settings.filament.filament_type
             for (group, name), handle in self.inputs.items():
-                handle.value = getattr(getattr(settings, group), name)
+                if name == "support_material" and not self.state.supports_available:
+                    handle.value = False
+                else:
+                    handle.value = getattr(getattr(settings, group), name)
         finally:
             self.syncing = False
 
     def set_enabled(self, enabled: bool) -> None:
         self.enabled = enabled
+        supports = self.inputs["print", "support_material"]
         for handle in (*self.inputs.values(), self.material, *self.buttons):
-            handle.disabled = not enabled
+            handle.disabled = not enabled or (
+                handle is supports and not self.state.supports_available
+            )
+
+    def refresh_supports(self) -> None:
+        self.set_enabled(self.enabled)
+        self.update(self.settings)
 
     def remove(self) -> None:
         for folder in self.folders:

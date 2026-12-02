@@ -526,20 +526,24 @@ def test_settings_snapshot_is_used_and_edits_are_ignored_during_slice(tmp_path) 
     assert not controller.is_slicing
 
 
-def test_nonplanar_supports_are_rejected_before_slicing() -> None:
+def test_slice_disables_supports_until_last_plane_is_removed() -> None:
+    settings = SlicingSettings(print=PrintSettings(support_material=True))
     state = AppState(
         current_model=(trimesh.creation.box(), "model"),
-        slicing_mode="nonplanar",
-        slicing_settings=SlicingSettings(print=PrintSettings(support_material=True)),
+        slicing_settings=settings,
     )
-    controller, view, slicer, navigations = make_controller(state)
+    controller, _, slicer, _ = make_controller(state)
+    controller.add_plane()
 
     controller.slice_model()
 
-    assert view.statuses[-1] == "Generate Supports is available in Multiplanar mode"
-    assert slicer.calls == []
-    assert navigations == []
-    assert not controller.is_slicing
+    assert "support_material = 0\n" in slicer.config_path.read_text()
+    assert state.slicing_settings == settings
+
+    controller.remove_plane(state.plane_snapshots[0].plane_id)
+    controller.slice_model()
+
+    assert "support_material = 1\n" in slicer.config_path.read_text()
 
 
 def test_nonplanar_slice_uses_deformed_mesh(tmp_path) -> None:
@@ -552,7 +556,10 @@ def test_nonplanar_slice_uses_deformed_mesh(tmp_path) -> None:
             path.write_text("G90\n")
             return path
 
-    state = AppState(current_model=(trimesh.creation.box(), "model"))
+    state = AppState(
+        current_model=(trimesh.creation.box(), "model"),
+        slicing_settings=SlicingSettings(print=PrintSettings(support_material=True)),
+    )
     controller, view, slicer, navigations = make_controller(
         state,
         slicer=NonplanarFakeSlicer(),
@@ -564,6 +571,7 @@ def test_nonplanar_slice_uses_deformed_mesh(tmp_path) -> None:
     controller.slice_model()
 
     operation, mesh, planes, source_name = slicer.calls[0]
+    assert "support_material = 0\n" in slicer.config_path.read_text()
     assert operation == "slice"
     assert mesh.is_volume
     assert planes == []

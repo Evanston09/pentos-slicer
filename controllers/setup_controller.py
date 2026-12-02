@@ -1,4 +1,5 @@
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from threading import BoundedSemaphore
 from typing import Protocol
 
@@ -365,9 +366,9 @@ class SetupController:
 
         mesh, source_name = model
         settings = self.state.slicing_settings
-        if self.state.slicing_mode == "nonplanar" and settings.print.support_material:
-            self.view.set_status("Generate Supports is available in Multiplanar mode")
-            return
+        if not self.state.supports_available and settings.print.support_material:
+            print_settings = replace(settings.print, support_material=False)
+            settings = replace(settings, print=print_settings)
         self.is_slicing = True
         self.view.set_slice_enabled(False)
         self.view.set_slice_progress(0.0, "Preparing slice...")

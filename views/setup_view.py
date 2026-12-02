@@ -120,7 +120,7 @@ class SetupView:
 
         self.slicing_settings_view = SlicingSettingsView(
             self.client,
-            state.slicing_settings,
+            state,
             self.controller.set_slicing_settings,
         )
         upload = self.client.gui.add_upload_button(
@@ -424,6 +424,7 @@ class SetupView:
         if controls.slicing_mode.value != mode.title():
             controls.slicing_mode.value = mode.title()
         multiplanar = mode == "multiplanar"
+        self.slicing_settings_view.refresh_supports()
         if multiplanar:
             self._clear_scalar_field()
         controls.planes_folder.visible = multiplanar
@@ -570,13 +571,16 @@ class SetupView:
 
     def replace_planes(self, planes: list[PlaneSnapshot]) -> None:
         self.plane_editor.replace_planes(planes)
+        self.slicing_settings_view.refresh_supports()
 
     def add_plane(self, plane: PlaneSnapshot) -> None:
         self.plane_editor.add_plane(plane)
+        self.slicing_settings_view.refresh_supports()
 
     def remove_plane(self, plane_id: int) -> None:
         self._disarm_snap(("plane", plane_id))
         self.plane_editor.remove_plane(plane_id)
+        self.slicing_settings_view.refresh_supports()
 
     def set_plane_pose(
         self,

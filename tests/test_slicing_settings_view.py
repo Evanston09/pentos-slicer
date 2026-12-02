@@ -1,7 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
-from models import SlicingSettings
+from models import AppState, SlicingSettings
 from models.slicing_settings import filament_preset
 from views.slicing_settings_view import SlicingSettingsView
 
@@ -64,7 +64,7 @@ def test_presets_edits_reset_and_lifecycle() -> None:
         changed.append(settings)
         view.update(settings)
 
-    view = SlicingSettingsView(SimpleNamespace(gui=gui), SlicingSettings(), apply)
+    view = SlicingSettingsView(SimpleNamespace(gui=gui), AppState(), apply)
     assert changed == []
     assert len(view.inputs) == 9
     assert len(view.folders) == 2
@@ -101,3 +101,31 @@ def test_presets_edits_reset_and_lifecycle() -> None:
     assert gui.handles["Material"].value == "PLA"
     view.remove()
     assert all(folder.removed for folder in view.folders)
+
+
+def test_supports_are_unchecked_and_locked_when_unavailable() -> None:
+    gui = Gui()
+    changed = []
+    settings = SlicingSettings()
+    settings = replace(settings, print=replace(settings.print, support_material=True))
+    state = AppState(slicing_settings=settings)
+    view = SlicingSettingsView(SimpleNamespace(gui=gui), state, changed.append)
+    supports = gui.handles["Generate Supports"]
+
+    state.slicing_mode = "nonplanar"
+    view.refresh_supports()
+    assert supports.disabled
+    assert not supports.value
+    supports.value = True
+    assert not supports.value
+    assert changed == []
+
+    view.set_enabled(False)
+    view.set_enabled(True)
+    assert supports.disabled
+
+    state.slicing_mode = "multiplanar"
+    view.refresh_supports()
+    assert not supports.disabled
+    assert supports.value
+    assert changed == []
