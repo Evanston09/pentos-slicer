@@ -1,9 +1,13 @@
 import asyncio
+import base64
 import os
+import re
 from dataclasses import dataclass
+from pathlib import Path
 from threading import BoundedSemaphore
 
 import viser
+from viser import _client_autobuild
 
 from controllers.app_controller import MACHINE_CONFIG_STORAGE_KEY, AppController
 from models import DEFAULT_MACHINE_CONFIG, MachineConfig, SlicingSettings
@@ -99,7 +103,31 @@ def register_client_sessions(
     return sessions
 
 
+def configure_browser_branding() -> None:
+    # Viser serves and caches its built HTML, so brand it before starting the server.
+    _client_autobuild.ensure_client_is_built()
+    index = _client_autobuild.build_dir / "index.html"
+    favicon = Path(__file__).with_name("assets") / "favicon.png"
+    icon = base64.b64encode(favicon.read_bytes()).decode("ascii")
+    html = index.read_text(encoding="utf-8")
+    branded = re.sub(
+        r"<title>[^<]*</title>", "<title>Pentos Slicer</title>", html, count=1
+    )
+    branded = re.sub(
+        r'<link\s+rel="icon"[^>]*>',
+        f'<link rel="icon" href="data:image/png;base64,{icon}" />',
+        branded,
+        count=1,
+    )
+    if branded != html:
+        # Replace the file without editing uv's hard-linked cache.
+        updated = index.with_suffix(".tmp")
+        updated.write_text(branded, encoding="utf-8")
+        updated.replace(index)
+
+
 def main() -> None:
+    configure_browser_branding()
     server = viser.ViserServer(label="Pentos")
     register_client_sessions(server)
 
