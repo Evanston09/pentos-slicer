@@ -456,7 +456,7 @@ class SetupView:
             vertices=vertices,
             faces=mesh.faces,
             color=PENTOS_BLUE,
-            opacity=0.45,
+            flat_shading=True,
             side="double",
         )
         overhang = self.client.scene.add_mesh_simple(
@@ -464,7 +464,7 @@ class SetupView:
             vertices=vertices,
             faces=np.empty((0, 3)),
             color=OVERHANG_RED,
-            opacity=0.85,
+            flat_shading=True,
             side="double",
         )
         gizmo = self.client.scene.add_transform_controls(
