@@ -98,8 +98,8 @@ docker run --rm -p 8080:8080 pentos-slicer
 
 - **Multiplanar** slices each section separately in PrusaSlicer. Pentos applies
   the machine offsets and inserts a 15 mm relative Z lift before rotary
-  transitions. **Debug Mode** generates a short program for checking those
-  transitions.
+  transitions. **A/B Transition Test** generates a short program for
+  checking those transitions.
 - **Nonplanar** requires a closed mesh that can be tetrahedralized. Place guides
   in order from bottom to top, with overlapping footprints and clearance
   between adjacent surfaces. **Visualize Scalar Field** previews the field on

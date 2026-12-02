@@ -194,7 +194,7 @@ class SetupView:
                 disabled=state.current_model is None,
             )
             debug_mode = self.client.gui.add_checkbox(
-                "Debug Mode",
+                "A/B Transition Test",
                 state.debug_mode,
             )
         nonplanar_folder = self.client.gui.add_folder(
